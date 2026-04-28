@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Expense Tracker</title>
+    <style>
+        /* Sleek Dark Theme Background */
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        /* Main App Container */
+        .container {
+            background-color: #1e1e1e;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            width: 90%;
+            max-width: 400px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #4facfe;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #b3b3b3;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            background-color: #2a2a2a;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, input:focus {
+            border-color: #4facfe;
+        }
+
+        /* The 3D Effect Button */
+        button {
+            width: 100%;
+            padding: 16px;
+            margin-top: 10px;
+            background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            border-radius: 8px;
+            color: #000;
+            font-size: 18px;
+            font-weight: 900;
+            cursor: pointer;
+            text-transform: uppercase;
+            /* 3D shadow effect */
+            box-shadow: 0 6px 0 #0288d1, 0 15px 20px rgba(0, 0, 0, 0.4);
+            transition: all 0.1s ease-in-out;
+        }
+
+        button:active {
+            /* Pushing the button down */
+            transform: translateY(6px);
+            box-shadow: 0 0px 0 #0288d1, 0 5px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Stats Section */
+        .stats {
+            margin-top: 35px;
+            padding-top: 20px;
+            border-top: 2px dashed #444;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 18px;
+            padding: 5px 0;
+        }
+
+        .highlight-azar { color: #4facfe; font-weight: bold; }
+        .highlight-asif { color: #f5a623; font-weight: bold; }
+        .highlight-total { color: #fff; font-weight: bold; font-size: 20px; border-bottom: 1px solid #555;}
+
+        /* Dynamic Status Board */
+        .status-board {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            background-color: #333; /* Default */
+            transition: background-color 0.3s;
+        }
+
+        .settled { background-color: #2ecc71; color: #000; }
+        .owes { background-color: #e74c3c; color: #fff; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Room Expenses</h2>
+
+    <div class="input-group">
+        <label for="person">Who Paid?</label>
+        <select id="person">
+            <option value="AZAR">AZAR</option>
+            <option value="ASIF">ASIF</option>
+        </select>
+    </div>
+
+    <div class="input-group">
+        <label for="amount">Amount Spent</label>
+        <input type="number" id="amount" placeholder="Enter amount..." min="0" step="any">
+    </div>
+
+    <button onclick="addExpense()">Add to Total</button>
+
+    <div class="stats">
+        <div class="stat-row">
+            <span>Azar's Total:</span>
+            <span class="highlight-azar" id="azar-total">0.00</span>
+        </div>
+        <div class="stat-row">
+            <span>Asif's Total:</span>
+            <span class="highlight-asif" id="asif-total">0.00</span>
+        </div>
+        <div class="stat-row highlight-total">
+            <span>Grand Total:</span>
+            <span id="grand-total">0.00</span>
+        </div>
+    </div>
+
+    <div id="status-message" class="status-board">
+        No expenses yet.
+    </div>
+</div>
+
+<script>
+    // Variables to store the running totals
+    let totalAzar = 0;
+    let totalAsif = 0;
+
+    function addExpense() {
+        const person = document.getElementById('person').value;
+        const amountInput = document.getElementById('amount');
+        const amount = parseFloat(amountInput.value);
+
+        // Validation
+        if (isNaN(amount) || amount <= 0) {
+            alert('Please enter a valid amount!');
+            return;
+        }
+
+        // Add to the right person's total
+        if (person === 'AZAR') {
+            totalAzar += amount;
+        } else if (person === 'ASIF') {
+            totalAsif += amount;
+        }
+
+        // Update the UI
+        document.getElementById('azar-total').innerText = totalAzar.toFixed(2);
+        document.getElementById('asif-total').innerText = totalAsif.toFixed(2);
+        
+        calculateSettlement();
+        
+        // Clear the input field for the next entry
+        amountInput.value = '';
+    }
+
+    function calculateSettlement() {
+        const grandTotal = totalAzar + totalAsif;
+        const equalShare = grandTotal / 2;
+        
+        document.getElementById('grand-total').innerText = grandTotal.toFixed(2);
+
+        const statusMessage = document.getElementById('status-message');
+
+        if (grandTotal === 0) {
+            statusMessage.className = 'status-board';
+            statusMessage.innerText = 'No expenses yet.';
+            return;
+        }
+
+        // Math logic to see who owes who
+        if (totalAzar === totalAsif) {
+            statusMessage.className = 'status-board settled';
+            statusMessage.innerText = 'All Settled Up!';
+        } else if (totalAzar > totalAsif) {
+            const difference = (totalAzar - equalShare).toFixed(2);
+            statusMessage.className = 'status-board owes';
+            statusMessage.innerText = `ASIF needs to give AZAR: ${difference}`;
+        } else {
+            const difference = (totalAsif - equalShare).toFixed(2);
+            statusMessage.className = 'status-board owes';
+            statusMessage.innerText = `AZAR needs to give ASIF: ${difference}`;
+        }
+    }
+</script>
+
+</body>
+</html>
