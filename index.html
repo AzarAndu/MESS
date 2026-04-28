@@ -76,13 +76,11 @@
             font-weight: 900;
             cursor: pointer;
             text-transform: uppercase;
-            /* 3D shadow effect */
             box-shadow: 0 6px 0 #0288d1, 0 15px 20px rgba(0, 0, 0, 0.4);
             transition: all 0.1s ease-in-out;
         }
 
         button:active {
-            /* Pushing the button down */
             transform: translateY(6px);
             box-shadow: 0 0px 0 #0288d1, 0 5px 10px rgba(0, 0, 0, 0.4);
         }
@@ -114,7 +112,7 @@
             text-align: center;
             font-weight: bold;
             font-size: 18px;
-            background-color: #333; /* Default */
+            background-color: #333;
             transition: background-color 0.3s;
         }
 
@@ -164,11 +162,10 @@
 </div>
 
 <script>
-    // Variables to store the running totals locally on the page
     let totalAzar = 0;
     let totalAsif = 0;
 
-    // The live link extracted from your screenshot!
+    // Your exact live link!
     const scriptURL = 'https://script.google.com/macros/s/AKfycbw0dgtIWzmIh5ruvHQ3iQLqVW7a5of8oNgai_9k08W6yzF04I4uW8kxUiXU--p4amGS1w/exec';
 
     function addExpense() {
@@ -177,50 +174,47 @@
         const amount = parseFloat(amountInput.value);
         const button = document.getElementById('submitBtn');
 
-        // Validation
         if (isNaN(amount) || amount <= 0) {
             alert('Please enter a valid amount!');
             return;
         }
 
-        // Change button text and color while saving to cloud
         button.innerText = "Saving to Cloud...";
         button.style.background = "linear-gradient(to right, #f5a623 0%, #f76b1c 100%)";
         button.disabled = true;
 
-        // Prepare data to send to Google Sheets
-        const formData = new FormData();
-        formData.append('person', person);
-        formData.append('amount', amount);
+        // Bypass CORS block using URLSearchParams
+        const formBody = new URLSearchParams();
+        formBody.append('person', person);
+        formBody.append('amount', amount);
 
-        // Send data to Google Apps Script
-        fetch(scriptURL, { method: 'POST', body: formData })
-            .then(response => {
-                // Add to the right person's local total on the screen
-                if (person === 'AZAR') {
-                    totalAzar += amount;
-                } else if (person === 'ASIF') {
-                    totalAsif += amount;
-                }
+        fetch(scriptURL, { 
+            method: 'POST', 
+            body: formBody,
+            mode: 'no-cors' 
+        })
+        .then(() => {
+            if (person === 'AZAR') {
+                totalAzar += amount;
+            } else if (person === 'ASIF') {
+                totalAsif += amount;
+            }
 
-                // Update the UI totals
-                document.getElementById('azar-total').innerText = totalAzar.toFixed(2);
-                document.getElementById('asif-total').innerText = totalAsif.toFixed(2);
-                calculateSettlement();
-                
-                // Reset the input field and button
-                amountInput.value = '';
-                button.innerText = "Add to Total";
-                button.style.background = "linear-gradient(to right, #4facfe 0%, #00f2fe 100%)";
-                button.disabled = false;
-            })
-            .catch(error => {
-                alert('Error saving to Google Sheet. Check your internet connection.');
-                // Reset the button if it fails
-                button.innerText = "Add to Total";
-                button.style.background = "linear-gradient(to right, #4facfe 0%, #00f2fe 100%)";
-                button.disabled = false;
-            });
+            document.getElementById('azar-total').innerText = totalAzar.toFixed(2);
+            document.getElementById('asif-total').innerText = totalAsif.toFixed(2);
+            calculateSettlement();
+            
+            amountInput.value = '';
+            button.innerText = "Add to Total";
+            button.style.background = "linear-gradient(to right, #4facfe 0%, #00f2fe 100%)";
+            button.disabled = false;
+        })
+        .catch(error => {
+            alert('Network error! Check your connection.');
+            button.innerText = "Add to Total";
+            button.style.background = "linear-gradient(to right, #4facfe 0%, #00f2fe 100%)";
+            button.disabled = false;
+        });
     }
 
     function calculateSettlement() {
@@ -236,7 +230,6 @@
             return;
         }
 
-        // The math to figure out who owes who
         if (totalAzar === totalAsif) {
             statusMessage.className = 'status-board settled';
             statusMessage.innerText = 'All Settled Up!';
