@@ -141,7 +141,7 @@
         <input type="number" id="amount" placeholder="Enter amount..." min="0" step="any">
     </div>
 
-    <button onclick="addExpense()">Add to Total</button>
+    <button id="submitBtn" onclick="addExpense()">Add to Total</button>
 
     <div class="stats">
         <div class="stat-row">
@@ -164,14 +164,18 @@
 </div>
 
 <script>
-    // Variables to store the running totals
+    // Variables to store the running totals locally on the page
     let totalAzar = 0;
     let totalAsif = 0;
+
+    // The live link extracted from your screenshot!
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbw0dgtIWzmIh5ruvHQ3iQLqVW7a5of8oNgai_9k08W6yzF04I4uW8kxUiXU--p4amGS1w/exec';
 
     function addExpense() {
         const person = document.getElementById('person').value;
         const amountInput = document.getElementById('amount');
         const amount = parseFloat(amountInput.value);
+        const button = document.getElementById('submitBtn');
 
         // Validation
         if (isNaN(amount) || amount <= 0) {
@@ -179,21 +183,44 @@
             return;
         }
 
-        // Add to the right person's total
-        if (person === 'AZAR') {
-            totalAzar += amount;
-        } else if (person === 'ASIF') {
-            totalAsif += amount;
-        }
+        // Change button text and color while saving to cloud
+        button.innerText = "Saving to Cloud...";
+        button.style.background = "linear-gradient(to right, #f5a623 0%, #f76b1c 100%)";
+        button.disabled = true;
 
-        // Update the UI
-        document.getElementById('azar-total').innerText = totalAzar.toFixed(2);
-        document.getElementById('asif-total').innerText = totalAsif.toFixed(2);
-        
-        calculateSettlement();
-        
-        // Clear the input field for the next entry
-        amountInput.value = '';
+        // Prepare data to send to Google Sheets
+        const formData = new FormData();
+        formData.append('person', person);
+        formData.append('amount', amount);
+
+        // Send data to Google Apps Script
+        fetch(scriptURL, { method: 'POST', body: formData })
+            .then(response => {
+                // Add to the right person's local total on the screen
+                if (person === 'AZAR') {
+                    totalAzar += amount;
+                } else if (person === 'ASIF') {
+                    totalAsif += amount;
+                }
+
+                // Update the UI totals
+                document.getElementById('azar-total').innerText = totalAzar.toFixed(2);
+                document.getElementById('asif-total').innerText = totalAsif.toFixed(2);
+                calculateSettlement();
+                
+                // Reset the input field and button
+                amountInput.value = '';
+                button.innerText = "Add to Total";
+                button.style.background = "linear-gradient(to right, #4facfe 0%, #00f2fe 100%)";
+                button.disabled = false;
+            })
+            .catch(error => {
+                alert('Error saving to Google Sheet. Check your internet connection.');
+                // Reset the button if it fails
+                button.innerText = "Add to Total";
+                button.style.background = "linear-gradient(to right, #4facfe 0%, #00f2fe 100%)";
+                button.disabled = false;
+            });
     }
 
     function calculateSettlement() {
@@ -201,7 +228,6 @@
         const equalShare = grandTotal / 2;
         
         document.getElementById('grand-total').innerText = grandTotal.toFixed(2);
-
         const statusMessage = document.getElementById('status-message');
 
         if (grandTotal === 0) {
@@ -210,7 +236,7 @@
             return;
         }
 
-        // Math logic to see who owes who
+        // The math to figure out who owes who
         if (totalAzar === totalAsif) {
             statusMessage.className = 'status-board settled';
             statusMessage.innerText = 'All Settled Up!';
