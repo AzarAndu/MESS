@@ -17,7 +17,6 @@
             margin: 0;
         }
 
-        /* Main App Container */
         .container {
             background-color: #1e1e1e;
             padding: 30px;
@@ -85,7 +84,6 @@
             box-shadow: 0 0px 0 #0288d1, 0 5px 10px rgba(0, 0, 0, 0.4);
         }
 
-        /* Stats Section */
         .stats {
             margin-top: 35px;
             padding-top: 20px;
@@ -104,7 +102,6 @@
         .highlight-asif { color: #f5a623; font-weight: bold; }
         .highlight-total { color: #fff; font-weight: bold; font-size: 20px; border-bottom: 1px solid #555;}
 
-        /* Dynamic Status Board */
         .status-board {
             margin-top: 25px;
             padding: 15px;
@@ -118,7 +115,6 @@
 
         .settled { background-color: #2ecc71; color: #000; }
         .owes { background-color: #e74c3c; color: #fff; }
-
     </style>
 </head>
 <body>
@@ -126,20 +122,25 @@
 <div class="container">
     <h2>Room Expenses</h2>
 
-    <div class="input-group">
-        <label for="person">Who Paid?</label>
-        <select id="person">
-            <option value="AZAR">AZAR</option>
-            <option value="ASIF">ASIF</option>
-        </select>
-    </div>
+    <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;" onload="if(submitted) { completeSave(); }"></iframe>
 
-    <div class="input-group">
-        <label for="amount">Amount Spent</label>
-        <input type="number" id="amount" placeholder="Enter amount..." min="0" step="any">
-    </div>
+    <form action="https://script.google.com/macros/s/AKfycbw0dgtIWzmIh5ruvHQ3iQLqVW7a5of8oNgai_9k08W6yzF04I4uW8kxUiXU--p4amGS1w/exec" method="POST" target="hidden_iframe" onsubmit="startSave(event)">
+        
+        <div class="input-group">
+            <label for="person">Who Paid?</label>
+            <select id="person" name="person">
+                <option value="AZAR">AZAR</option>
+                <option value="ASIF">ASIF</option>
+            </select>
+        </div>
 
-    <button id="submitBtn" onclick="addExpense()">Add to Total</button>
+        <div class="input-group">
+            <label for="amount">Amount Spent</label>
+            <input type="number" id="amount" name="amount" placeholder="Enter amount..." min="0.01" step="any" required>
+        </div>
+
+        <button type="submit" id="submitBtn">Add to Total</button>
+    </form>
 
     <div class="stats">
         <div class="stat-row">
@@ -164,57 +165,54 @@
 <script>
     let totalAzar = 0;
     let totalAsif = 0;
+    let submitted = false;
+    
+    // Temporarily store these so we can update the UI after it saves
+    let currentPerson = "";
+    let currentAmount = 0;
 
-    // Your exact live link!
-    const scriptURL = 'https://script.google.com/macros/s/AKfycbw0dgtIWzmIh5ruvHQ3iQLqVW7a5of8oNgai_9k08W6yzF04I4uW8kxUiXU--p4amGS1w/exec';
-
-    function addExpense() {
-        const person = document.getElementById('person').value;
-        const amountInput = document.getElementById('amount');
-        const amount = parseFloat(amountInput.value);
+    function startSave(event) {
+        submitted = true;
+        
+        currentPerson = document.getElementById('person').value;
+        currentAmount = parseFloat(document.getElementById('amount').value);
         const button = document.getElementById('submitBtn');
 
-        if (isNaN(amount) || amount <= 0) {
-            alert('Please enter a valid amount!');
-            return;
+        // Visual feedback
+        button.innerText = "Saving...";
+        button.style.background = "linear-gradient(to right, #f5a623 0%, #f76b1c 100%)";
+        
+        // We DO NOT prevent default here. The form submits natively to Google.
+    }
+
+    // This runs when the hidden iframe finishes loading Google's response
+    function completeSave() {
+        const button = document.getElementById('submitBtn');
+        const amountInput = document.getElementById('amount');
+
+        // Update our local totals
+        if (currentPerson === 'AZAR') {
+            totalAzar += currentAmount;
+        } else if (currentPerson === 'ASIF') {
+            totalAsif += currentAmount;
         }
 
-        button.innerText = "Saving to Cloud...";
-        button.style.background = "linear-gradient(to right, #f5a623 0%, #f76b1c 100%)";
-        button.disabled = true;
-
-        // Bypass CORS block using URLSearchParams
-        const formBody = new URLSearchParams();
-        formBody.append('person', person);
-        formBody.append('amount', amount);
-
-        fetch(scriptURL, { 
-            method: 'POST', 
-            body: formBody,
-            mode: 'no-cors' 
-        })
-        .then(() => {
-            if (person === 'AZAR') {
-                totalAzar += amount;
-            } else if (person === 'ASIF') {
-                totalAsif += amount;
-            }
-
-            document.getElementById('azar-total').innerText = totalAzar.toFixed(2);
-            document.getElementById('asif-total').innerText = totalAsif.toFixed(2);
-            calculateSettlement();
-            
-            amountInput.value = '';
+        // Update UI
+        document.getElementById('azar-total').innerText = totalAzar.toFixed(2);
+        document.getElementById('asif-total').innerText = totalAsif.toFixed(2);
+        calculateSettlement();
+        
+        // Reset button and input
+        amountInput.value = '';
+        button.innerText = "Success! Add More";
+        button.style.background = "linear-gradient(to right, #2ecc71 0%, #27ae60 100%)";
+        
+        // Revert button text after 2 seconds
+        setTimeout(() => {
             button.innerText = "Add to Total";
             button.style.background = "linear-gradient(to right, #4facfe 0%, #00f2fe 100%)";
-            button.disabled = false;
-        })
-        .catch(error => {
-            alert('Network error! Check your connection.');
-            button.innerText = "Add to Total";
-            button.style.background = "linear-gradient(to right, #4facfe 0%, #00f2fe 100%)";
-            button.disabled = false;
-        });
+            submitted = false; // reset flag
+        }, 2000);
     }
 
     function calculateSettlement() {
